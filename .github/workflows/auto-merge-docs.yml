@@ -16,6 +16,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Disarm any queued auto-merge
+        # Fail closed: drop any auto-merge queued by a previous run (e.g. the
+        # 'labeled' event) before re-validating, so a push that lands between
+        # the old validation and this run can't be merged on stale approval.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr merge "$PR_NUMBER" --disable-auto || true
+
       - name: Fetch changed files
         id: files
         env:
@@ -44,13 +53,15 @@ jobs:
 
           if [ -n "$INVALID" ]; then
             echo "valid=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Non-docs files found, skipping auto-merge:"
+            echo "::notice::Non-docs files found, auto-merge disarmed:"
             echo "$INVALID"
-          else
-            echo "valid=true" >> "$GITHUB_OUTPUT"
+            # Fail closed: red check, so branch protection can require this
+            # workflow and no queued auto-merge survives an invalid head.
+            exit 1
           fi
+          echo "valid=true" >> "$GITHUB_OUTPUT"
 
-      - name: Squash merge
+      - name: Queue squash merge on validated head
         if: steps.validate.outputs.valid == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
