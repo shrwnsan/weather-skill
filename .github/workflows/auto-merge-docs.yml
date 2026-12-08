@@ -9,12 +9,22 @@ permissions:
   pull-requests: write
   contents: write
 
+concurrency:
+  # One run per PR: a newer synchronize run cancels/supersedes any in-flight
+  # run, closing the disarm-vs-queue serialization gap between events.
+  group: auto-merge-docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   auto-merge:
     runs-on: ubuntu-latest
     if: contains(github.event.pull_request.labels.*.name, 'docs-only')
     steps:
       - uses: actions/checkout@v4
+
+      - name: Record validated head SHA
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Disarm any queued auto-merge
         # Fail closed: drop any auto-merge queued by a previous run (e.g. the
@@ -23,7 +33,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh pr merge "$PR_NUMBER" --disable-auto || true
+        run: |
+          queued=$(gh pr view "$PR_NUMBER" --json autoMergeRequest --jq '.autoMergeRequest | length > 0')
+          if [ "$queued" != "true" ]; then
+            exit 0  # nothing queued — clean
+          fi
+          gh pr merge "$PR_NUMBER" --disable-auto
+          still=$(gh pr view "$PR_NUMBER" --json autoMergeRequest --jq '.autoMergeRequest | length > 0')
+          if [ "$still" = "true" ]; then
+            echo "::error::Failed to disarm a queued auto-merge — failing closed"
+            exit 1
+          fi
 
       - name: Fetch changed files
         id: files
@@ -66,5 +86,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          VALIDATED_SHA: ${{ steps.head.outputs.sha }}
         run: |
+          current=$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid)
+          if [ "$current" != "$VALIDATED_SHA" ]; then
+            echo "::error::Head moved since validation ($VALIDATED_SHA -> $current); refusing to queue"
+            exit 1
+          fi
           gh pr merge "$PR_NUMBER" --squash --auto
