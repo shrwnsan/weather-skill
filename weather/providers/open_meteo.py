@@ -10,6 +10,7 @@ import asyncio
 import json
 import urllib.parse
 import urllib.request
+import urllib.error
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
