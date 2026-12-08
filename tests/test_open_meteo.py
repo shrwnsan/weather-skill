@@ -50,6 +50,7 @@ class TestGetCurrentShenzhen:
         assert weather.sunrise == "06:52"
         assert weather.sunset == "17:58"
         assert weather.wind_speed == 11.2
+        assert weather.wind_direction == "NW"
         assert weather.uv_index == 6.2
         assert weather.provider_name == "open-meteo"
         assert weather.location == "Shenzhen"
