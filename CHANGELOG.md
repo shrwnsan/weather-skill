@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 
+## [0.3.5] - 2026-12-08
+
+### Added
+
+- **Wind direction for Open-Meteo** (#58, #59) — `wind_direction_10m` is now requested and mapped to a 16-point compass string (`NW`, `ENE`, …) in both Bun (`src/providers/open_meteo.ts`) and Python (`weather/providers/open_meteo.py`), keeping the dual-runtime parity contract. Appears as `wind_direction` in JSON output and alongside wind speed in formatted reports.
+
+### Fixed
+
+- **Open-Meteo fixture staleness** (#59) — the wind-direction commit (#58) updated `CURRENT_PARAMS` without regenerating `fixtures/api-responses/open_meteo/`, so the Bun fixture test failed on main. Manifest and fixture body regenerated; a `wind_direction` assertion now locks the behavior in.
+
+### Changed
+
+- **CI gates widened and hardened** (#59, #60, #61) — CI now runs the full Bun test suite (previously only the parity file), a runtime smoke step that fails if the vendored `weather/data/` dir stops resolving, and `ty` type checking on `weather/` as a blocking gate from a clean baseline (32 diagnostics fixed, none suppressed). Docs-only auto-merge is fail-closed: runs serialize per PR, disarming is verified, and merges pin to the validated head SHA.
+
 ## [0.3.4] - 2026-06-06
 
 ### Fixed
