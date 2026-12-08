@@ -57,6 +57,7 @@ describe("OpenMeteoProvider", () => {
       expect(result.sunrise).toBe("06:52");
       expect(result.sunset).toBe("17:58");
       expect(result.wind_speed).toBe(11.2);
+      expect(result.wind_direction).toBe("NW");
       expect(result.uv_index).toBe(6.2);
       expect(result.observed_at).toBeInstanceOf(Date);
       // current.time "2026-01-01T12:00" is local (Asia/Shanghai, +08:00);
