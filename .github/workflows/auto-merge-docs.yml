@@ -29,6 +29,8 @@ jobs:
 
       - name: Validate docs-only changes
         id: validate
+        env:
+          FILES: ${{ steps.files.outputs.files }}
         run: |
           ALLOWED='^([^/]+\.md|docs/.*)$'
           INVALID=""
@@ -38,7 +40,7 @@ jobs:
             if ! echo "$file" | grep -qE "$ALLOWED"; then
               INVALID="$INVALID  - $file"$'\n'
             fi
-          done <<< "${{ steps.files.outputs.files }}"
+          done <<< "$FILES"
 
           if [ -n "$INVALID" ]; then
             echo "valid=false" >> "$GITHUB_OUTPUT"
@@ -54,4 +56,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh pr merge "$PR_NUMBER" --squash
+          gh pr merge "$PR_NUMBER" --squash --auto
